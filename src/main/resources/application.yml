@@ -1,0 +1,101 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: api-gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI}
+
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+            # ---------------------------------------------------
+            # 1. PROFILE SERVICE
+            # ---------------------------------------------------
+            - id: profile-service
+              uri: ${PROFILE_SERVICE_URI:http://localhost:8082}
+              predicates:
+                - Path=/profile/**
+
+            # ---------------------------------------------------
+            # 2. ROADMAP SERVICE
+            # ---------------------------------------------------
+            - id: roadmap-service
+              uri: ${ROADMAP_SERVICE_URI:http://localhost:8083}
+              predicates:
+                - Path=/roadmap/**
+              filters:
+                - RewritePath=/roadmap/(?<segment>.*), /road-map/${segment}
+  
+            # ---------------------------------------------------
+            # 3. ROADMAP AI SERVICE
+            # ---------------------------------------------------
+            - id: roadmap-ai-service
+              uri: ${AI_SERVICE_URI:http://localhost:8085}
+              predicates:
+                - Path=/ai/**
+
+            # ---------------------------------------------------
+            # 4. NOTIFICATION SERVICE
+            # ---------------------------------------------------
+            - id: notification-service
+              uri: ${NOTIFICATION_SERVICE_URI:http://localhost:8091}
+              predicates:
+                - Path=/notification/**
+
+            # ---------------------------------------------------
+            # 5. PAYMENT SERVICE
+            # ---------------------------------------------------
+            - id: payment-service
+              uri: ${PAYMENT_SERVICE_URI:http://localhost:8087}
+              predicates:
+                - Path=/payment/**
+
+            # ---------------------------------------------------
+            # 6. STORAGE SERVICE
+            # ---------------------------------------------------
+            - id: storage-service
+              uri: ${STORAGE_SERVICE_URI:http://localhost:8088}
+              predicates:
+                - Path=/storage/**
+
+# ---------------------------------------------------------------
+# SpringDoc - Aggregated Swagger UI for all microservices
+# ---------------------------------------------------------------
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: Profile Service
+        url: /profile/api-docs
+      - name: Roadmap Service
+        url: /roadmap/api-docs
+      - name: Notification Service
+        url: /notification/v3/api-docs
+      - name: Payment Service
+        url: /payment/api-docs
+      - name: Storage Service
+        url: /storage/api-docs
+      - name: AI Service
+        url: /ai/v3/api-docs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.web: DEBUG
