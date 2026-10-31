@@ -86,6 +86,8 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(auth -> auth
+                        // Service-to-service snapshots must never be exposed by the public route.
+                        .requestMatchers("/roadmap/internal/embedding-sources", "/roadmap/internal/embedding-sources/**").denyAll()
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
