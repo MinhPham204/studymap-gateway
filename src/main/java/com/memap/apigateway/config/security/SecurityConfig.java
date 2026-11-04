@@ -11,6 +11,8 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.util.matcher.RegexRequestMatcher;
+import org.springframework.http.HttpMethod;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -58,9 +60,7 @@ public class SecurityConfig {
             "/profile/users/register",
             "/profile/users/forgot-password",
             "/profile/invitations/accept",
-            "/profile/invitations/validate",
-            "/storage/file/*/access",
-            "/payment/webhooks/**"
+            "/profile/invitations/validate"
     };
 
     /**
@@ -87,6 +87,14 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
+                        .requestMatchers(RegexRequestMatcher.regexMatcher("^/payment/api/v1/internal/.*$")).denyAll()
+                        .requestMatchers(RegexRequestMatcher.regexMatcher(HttpMethod.GET,
+                                "^/payment/api/v1/(?:subscriptions/plans|credits/packages)$")).permitAll()
+                        .requestMatchers(RegexRequestMatcher.regexMatcher("^/payment/webhooks/payos$")).permitAll()
+                        // Let roadmap-service make the per-roadmap PUBLIC/private decision.
+                        .requestMatchers(HttpMethod.GET, "/roadmap/api/roadmap/*/published").permitAll()
+                        .requestMatchers(RegexRequestMatcher.regexMatcher(HttpMethod.GET,
+                                "^/storage/file/(?:[0-9a-fA-F]{24}|[0-9a-fA-F-]{36})(/(?:access|download))?$" )).permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .bearerTokenResolver(cookieBearerTokenResolver())
