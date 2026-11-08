@@ -4,6 +4,7 @@ import jakarta.servlet.http.Cookie;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -89,6 +90,8 @@ public class SecurityConfig {
                         // Service-to-service snapshots must never be exposed by the public route.
                         .requestMatchers("/roadmap/internal/embedding-sources", "/roadmap/internal/embedding-sources/**").denyAll()
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
+                        // Community is readable by guests; only GET is allowed, writes still need a token.
+                        .requestMatchers(HttpMethod.GET, "/roadmap/learning/api/v1/community/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .bearerTokenResolver(cookieBearerTokenResolver())
