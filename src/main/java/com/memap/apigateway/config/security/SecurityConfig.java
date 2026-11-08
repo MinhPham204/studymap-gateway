@@ -1,6 +1,7 @@
 package com.memap.apigateway.config.security;
 
 import jakarta.servlet.http.Cookie;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -23,6 +24,13 @@ import java.util.List;
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
+
+    @Bean
+    public FilterRegistrationBean<ActiveUserStatusFilter> disableServletRegistration(ActiveUserStatusFilter filter) {
+        FilterRegistrationBean<ActiveUserStatusFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
 
     private static final String[] SWAGGER_ENDPOINTS = {
             "/swagger-ui/**",
@@ -81,7 +89,7 @@ public class SecurityConfig {
 
     @Bean
     @Order(1)
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, ActiveUserStatusFilter activeUserStatusFilter) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
@@ -101,6 +109,8 @@ public class SecurityConfig {
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .bearerTokenResolver(cookieBearerTokenResolver())
                         .jwt(Customizer.withDefaults()));
+
+        http.addFilterAfter(activeUserStatusFilter, BearerTokenAuthenticationFilter.class);
 
         return http.build();
     }
