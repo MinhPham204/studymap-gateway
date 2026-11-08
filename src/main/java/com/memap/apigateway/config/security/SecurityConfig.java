@@ -1,6 +1,7 @@
 package com.memap.apigateway.config.security;
 
 import jakarta.servlet.http.Cookie;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -12,6 +13,8 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.util.matcher.RegexRequestMatcher;
+import org.springframework.http.HttpMethod;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -22,6 +25,13 @@ import java.util.List;
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
+
+    @Bean
+    public FilterRegistrationBean<ActiveUserStatusFilter> disableServletRegistration(ActiveUserStatusFilter filter) {
+        FilterRegistrationBean<ActiveUserStatusFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
 
     private static final String[] SWAGGER_ENDPOINTS = {
             "/swagger-ui/**",
@@ -59,9 +69,7 @@ public class SecurityConfig {
             "/profile/users/register",
             "/profile/users/forgot-password",
             "/profile/invitations/accept",
-            "/profile/invitations/validate",
-            "/storage/file/*/access",
-            "/payment/webhooks/**"
+            "/profile/invitations/validate"
     };
 
     /**
@@ -82,7 +90,7 @@ public class SecurityConfig {
 
     @Bean
     @Order(1)
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, ActiveUserStatusFilter activeUserStatusFilter) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
@@ -90,12 +98,22 @@ public class SecurityConfig {
                         // Service-to-service snapshots must never be exposed by the public route.
                         .requestMatchers("/roadmap/internal/embedding-sources", "/roadmap/internal/embedding-sources/**").denyAll()
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
+                        .requestMatchers(RegexRequestMatcher.regexMatcher("^/payment/api/v1/internal/.*$")).denyAll()
+                        .requestMatchers(RegexRequestMatcher.regexMatcher(HttpMethod.GET,
+                                "^/payment/api/v1/(?:subscriptions/plans|credits/packages)$")).permitAll()
+                        .requestMatchers(RegexRequestMatcher.regexMatcher("^/payment/webhooks/payos$")).permitAll()
+                        // Let roadmap-service make the per-roadmap PUBLIC/private decision.
+                        .requestMatchers(HttpMethod.GET, "/roadmap/api/roadmap/*/published").permitAll()
+                        .requestMatchers(RegexRequestMatcher.regexMatcher(HttpMethod.GET,
+                                "^/storage/file/(?:[0-9a-fA-F]{24}|[0-9a-fA-F-]{36})(/(?:access|download))?$" )).permitAll()
                         // Community is readable by guests; only GET is allowed, writes still need a token.
                         .requestMatchers(HttpMethod.GET, "/roadmap/learning/api/v1/community/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .bearerTokenResolver(cookieBearerTokenResolver())
                         .jwt(Customizer.withDefaults()));
+
+        http.addFilterAfter(activeUserStatusFilter, BearerTokenAuthenticationFilter.class);
 
         return http.build();
     }
