@@ -1,6 +1,8 @@
 package com.memap.apigateway;
 
+import com.memap.apigateway.config.security.ActiveUserStatusFilter;
 import com.memap.apigateway.config.security.SecurityConfig;
+import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +30,11 @@ class EmbeddingSourceGatewaySecurityTest {
     @Configuration @EnableWebMvc @Import(SecurityConfig.class)
     static class TestConfig {
         @Bean JwtDecoder jwtDecoder() { return mock(JwtDecoder.class); }
+        @Bean ActiveUserStatusFilter activeUserStatusFilter() {
+            return new ActiveUserStatusFilter("http://localhost:1", "") {
+                @Override protected boolean shouldNotFilter(HttpServletRequest request) { return true; }
+            };
+        }
         @Bean TestController testController() { return new TestController(); }
     }
     @RestController static class TestController {
