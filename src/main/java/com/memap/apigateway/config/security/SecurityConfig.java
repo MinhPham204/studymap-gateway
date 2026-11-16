@@ -101,7 +101,7 @@ public class SecurityConfig {
                         .requestMatchers(RegexRequestMatcher.regexMatcher("^/payment/api/v1/internal/.*$")).denyAll()
                         .requestMatchers(RegexRequestMatcher.regexMatcher(HttpMethod.GET,
                                 "^/payment/api/v1/(?:subscriptions/plans|credits/packages)$")).permitAll()
-                        .requestMatchers(RegexRequestMatcher.regexMatcher("^/payment/webhooks/payos$")).permitAll()
+                        .requestMatchers(RegexRequestMatcher.regexMatcher("^/payment/webhooks/(?:payos|stripe)$")).permitAll()
                         // Let roadmap-service make the per-roadmap PUBLIC/private decision.
                         .requestMatchers(HttpMethod.GET, "/roadmap/api/roadmap/*/published").permitAll()
                         .requestMatchers(RegexRequestMatcher.regexMatcher(HttpMethod.GET,
