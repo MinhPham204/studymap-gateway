@@ -64,6 +64,7 @@ public class ActiveUserStatusFilter extends OncePerRequestFilter {
                 || path.equals("/profile/invitations/accept")
                 || path.equals("/profile/invitations/validate")
                 || path.equals("/payment/webhooks/payos")
+                || path.equals("/payment/webhooks/stripe")
                 || (HttpMethod.GET.matches(request.getMethod())
                 && (path.matches("^/roadmap/api/roadmap/[^/]+/published$")
                 || path.matches("^/payment/api/v1/(subscriptions/plans|credits/packages)$")
