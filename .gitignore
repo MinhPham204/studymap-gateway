@@ -34,7 +34,6 @@ build/
 
 .env
 
-Dockerfile
 docker-compose.yml
 .gitnexus
 
