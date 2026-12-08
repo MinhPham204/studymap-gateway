@@ -74,7 +74,7 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build api
 docker compose -f docker-compose.yml -f docker-compose.dev.yml logs --tail 100 api-gateway
 ```
 
-Root Compose starts the declared backend dependencies. Local Keycloak comes from the dev override; base Compose alone does not create it. See the [StudyMap setup guide](https://github.com/MinhPham204/StudyMap#readme).
+Root Compose starts the declared backend dependencies. Local Keycloak comes from the dev override; base Compose alone does not create it. See the [StudyMap setup guide](https://github.com/MinhPham204/studymap-platform#readme).
 
 From this service directory, with Java 21 and process environment configured:
 
@@ -106,7 +106,7 @@ These are explicit entries in Swagger aggregation/security configuration, not a 
 
 [notify-studymap.yml](.github/workflows/notify-studymap.yml) runs on `main` pushes or manually. With `STUDYMAP_DISPATCH_TOKEN`, it sends `api-gateway-main-updated` to StudyMap. Without the token it warns and skips; StudyMap's published updater also checks on a 15-minute schedule and supports manual runs.
 
-The updater records the latest Gateway `main` commit on StudyMap's default branch. [Gateway main](https://github.com/MinhPham204/api-gateway/tree/main) opens the branch directly; a submodule entry opens its pinned commit.
+The updater records the latest Gateway `main` commit on StudyMap's default branch. [Gateway main](https://github.com/MinhPham204/studymap-gateway/tree/main) opens the branch directly; a submodule entry opens its pinned commit.
 # A3 public file routing
 
 Gateway permits anonymous GETs only for UUID-shaped `/storage/file/{fileId}` info, `/access`, and `/download` paths. Storage still performs the authoritative per-request roadmap gRPC permission decision; gateway permissiveness only allows public Published file requests to reach that check. Upload, file lists, delete, and internal storage endpoints remain authenticated.
